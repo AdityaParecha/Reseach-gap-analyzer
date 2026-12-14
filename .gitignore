@@ -1,0 +1,30 @@
+# Large data files (GitHub rejects files over 100 MB)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.faiss
+arxiv-metadata-*.json
+
+# Generated on every request
+static/graph.html
+
+# Old versions, kept locally only
+archive/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets
+.env
+.env.*
+
+# Editor / OS
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

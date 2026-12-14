@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Gap Analyzer Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = { darkMode: 'class' }
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+    <style>
+        .loader { border-top-color: #3b82f6; animation: spinner 1.5s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-sans antialiased transition-colors duration-200">
+
+    <header class="bg-blue-900 dark:bg-slate-950 text-white shadow-lg relative transition-colors duration-200">
+        <div class="absolute top-4 right-6">
+            <button onclick="toggleDarkMode()" class="p-2 rounded-full bg-blue-800 dark:bg-slate-800 hover:bg-blue-700 dark:hover:bg-slate-700 transition-colors">
+                <svg id="theme-toggle-light-icon" class="hidden dark:block w-5 h-5 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path></svg>
+                <svg id="theme-toggle-dark-icon" class="block dark:hidden w-5 h-5 text-blue-200" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+            </button>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8 text-center mt-4">
+            <h1 class="text-4xl font-extrabold tracking-tight mb-4 text-white">Research Gap Analyzer <span class="text-blue-400 text-2xl align-top">PRO</span></h1>
+            <p class="text-blue-200 dark:text-slate-400 text-lg mb-8 max-w-2xl mx-auto">Discover underexplored areas, track publication trends, and visualize concept graphs across millions of arXiv papers using Semantic Search.</p>
+            <div class="max-w-4xl mx-auto flex shadow-xl rounded-lg overflow-hidden bg-white dark:bg-slate-800 border dark:border-slate-700">
+                <select id="domainSelect" class="bg-slate-100 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-4 py-4 focus:outline-none font-medium">
+                    <option value="All">All Domains</option>
+                    <option value="Computer Science" selected>Computer Science</option>
+                    <option value="Electrical Engineering">Electrical Engineering</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Astrophysics">Astrophysics</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Economics">Economics</option>
+                    <option value="Quantitative Biology">Biology / Med</option>
+                </select>
+                <input type="text" id="topicInput" class="flex-grow px-6 py-4 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-lg focus:outline-none placeholder-slate-400 dark:placeholder-slate-500" placeholder="e.g., Advanced Driver Assistance Systems">
+                <button onclick="analyze()" class="bg-blue-600 dark:bg-blue-700 hover:bg-blue-500 text-white font-bold px-8 py-4 transition-colors duration-200 text-lg">Analyze</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="loading" class="hidden py-20 text-center">
+        <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-300 dark:border-slate-600 h-16 w-16 mx-auto mb-4"></div>
+        <h2 class="text-xl font-semibold text-slate-600 dark:text-slate-300">Running Semantic Engine...</h2>
+        <p class="text-slate-400 dark:text-slate-500 mt-2">Vectorizing query, rendering graphs, and extracting NLP heuristics.</p>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+        <div id="errorMessage" class="hidden bg-red-100 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-400 p-4 mb-8 rounded shadow-sm"></div>
+        
+        <div id="resultsGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 transition-colors duration-200">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-3 mb-4">Topic Overview</h2>
+                    <p class="text-slate-600 dark:text-slate-400 mb-4">Highest-ranked foundational research for <span id="displayTopic" class="font-bold text-blue-600 dark:text-blue-400"></span>.</p>
+                    <div id="topPapersList" class="space-y-4"></div>
+                </div>
+
+                <div id="graphContainer" class="hidden bg-slate-900 rounded-xl overflow-hidden border border-slate-700 shadow-lg">
+                    <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-white">Concept Knowledge Graph</h3>
+                        <span class="text-xs text-slate-400">Interactive</span>
+                    </div>
+                    <iframe id="graphFrame" class="w-full h-[450px] border-0 bg-[#0f172a]"></iframe>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6">
+                <h2 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Identified Research Gaps</h2>
+                <div id="gapsList" class="space-y-6"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let chartInstances = [];
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        document.getElementById("topicInput").addEventListener("keypress", e => { if (e.key === "Enter") { e.preventDefault(); analyze(); }});
+
+        function getBadgeColor(type) {
+            if(type.includes('Methodological')) return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/50';
+            if(type.includes('Contradiction')) return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800/50';
+            if(type.includes('Emerging')) return 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/50';
+            return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/50'; 
+        }
+
+        function renderChart(canvasId, trendData, type) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            const lineColor = type.includes('Emerging') ? '#10b981' : '#3b82f6';
+            
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.labels,
+                    datasets: [{
+                        label: 'Publications per Year',
+                        data: trendData.data,
+                        borderColor: lineColor,
+                        backgroundColor: lineColor + '33',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { precision: 0, color: isDark ? '#94a3b8' : '#64748b' },
+                            grid: { color: isDark ? '#334155' : '#f1f5f9' }
+                        },
+                        x: { 
+                            ticks: { color: isDark ? '#94a3b8' : '#64748b' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+            chartInstances.push(chart);
+        }
+
+        async function analyze() {
+            const topic = document.getElementById('topicInput').value.trim();
+            const domain = document.getElementById('domainSelect').value;
+            if (!topic) return;
+
+            // Cleanup old charts
+            chartInstances.forEach(c => c.destroy());
+            chartInstances = [];
+
+            document.getElementById('resultsGrid').classList.add('hidden');
+            document.getElementById('graphContainer').classList.add('hidden');
+            document.getElementById('errorMessage').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic: topic, domain: domain })
+                });
+
+                const data = await response.json();
+                document.getElementById('loading').classList.add('hidden');
+
+                if (!response.ok) throw new Error(data.detail || 'Could not find papers.');
+
+                document.getElementById('displayTopic').innerText = `"${data.topic}"`;
+                
+                // Populate Top Papers
+                const topPapersDiv = document.getElementById('topPapersList');
+                topPapersDiv.innerHTML = '';
+                if(data.overview && data.overview.top_papers) {
+                    data.overview.top_papers.forEach(p => {
+                        topPapersDiv.innerHTML += `
+                            <div class="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-100 dark:border-slate-700/50 hover:shadow-md transition-shadow">
+                                <a href="https://arxiv.org/abs/${p.id}" target="_blank" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline text-sm block mb-1">${p.title}</a>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">arXiv ID: ${p.id} | Year: ${p.year}</p>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 line-clamp-3">${p.abstract}</p>
+                            </div>
+                        `;
+                    });
+                }
+
+                // Render the PyVis Graph
+                if(data.graph_url) {
+                    // Append timestamp to bust the browser cache so the new graph always loads
+                    document.getElementById('graphFrame').src = data.graph_url + "?t=" + new Date().getTime();
+                    document.getElementById('graphContainer').classList.remove('hidden');
+                }
+
+                // Populate Gaps & Charts
+                const gapsDiv = document.getElementById('gapsList');
+                gapsDiv.innerHTML = '';
+                if(data.gaps && data.gaps.length > 0) {
+                    data.gaps.forEach((gap, index) => {
+                        const badgeColor = getBadgeColor(gap.gap_type);
+                        const canvasId = `chart-${index}`;
+                        
+                        let relatedHtml = gap.related_papers.map(p => `
+                            <li class="text-sm text-slate-600 dark:text-slate-300 mb-2">
+                                <span class="font-medium text-slate-800 dark:text-slate-200">${p.title}</span> 
+                                <a href="https://arxiv.org/abs/${p.id}" target="_blank" class="text-blue-500 dark:text-blue-400 hover:underline text-xs ml-1">(${p.id})</a>
+                            </li>
+                        `).join('');
+
+                        gapsDiv.innerHTML += `
+                            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-200">
+                                <div class="p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold border ${badgeColor} mb-3">
+                                                ${gap.gap_type}
+                                            </span>
+                                            <p class="text-lg text-slate-800 dark:text-white font-medium mb-3">${gap.description}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-5">
+                                        <div class="bg-slate-50 dark:bg-slate-900/50 border-l-4 border-slate-400 dark:border-slate-500 p-3 rounded-r">
+                                            <p class="text-sm text-slate-700 dark:text-slate-300"><strong>Evidence:</strong> ${gap.evidence}</p>
+                                        </div>
+                                        <div class="h-32 w-full relative">
+                                            <canvas id="${canvasId}"></canvas>
+                                        </div>
+                                    </div>
+
+                                    <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">Papers highlighting this gap:</h4>
+                                    <ul class="list-disc pl-5">
+                                        ${relatedHtml}
+                                    </ul>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    // Draw the charts after the HTML is injected
+                    setTimeout(() => {
+                        data.gaps.forEach((gap, index) => {
+                            if(gap.trends) renderChart(`chart-${index}`, gap.trends, gap.gap_type);
+                        });
+                    }, 100);
+
+                } else {
+                    gapsDiv.innerHTML = `<p class="text-slate-500 dark:text-slate-400 italic">No specific gaps were confidently identified for this topic.</p>`;
+                }
+
+                document.getElementById('resultsGrid').classList.remove('hidden');
+
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                const errDiv = document.getElementById('errorMessage');
+                errDiv.innerText = error.message;
+                errDiv.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
